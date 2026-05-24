@@ -1,0 +1,249 @@
+
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  #app { min-height: 520px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 2rem 1rem; position: relative; overflow: hidden; }
+  .step { display: none; flex-direction: column; align-items: center; text-align: center; max-width: 480px; width: 100%; }
+  .step.active { display: flex; }
+  .q-label { font-size: 12px; color: var(--color-text-secondary); margin-bottom: 0.5rem; letter-spacing: 0.08em; text-transform: uppercase; }
+  .q-text { font-size: 19px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 1.5rem; line-height: 1.45; }
+  .options { display: flex; flex-direction: column; gap: 10px; width: 100%; }
+  .opt-btn {
+    padding: 13px 18px; border-radius: var(--border-radius-lg);
+    border: 0.5px solid var(--color-border-secondary);
+    background: var(--color-background-primary);
+    color: var(--color-text-primary); font-size: 15px;
+    cursor: pointer; transition: all 0.2s; text-align: left;
+  }
+  .opt-btn:hover { background: var(--color-background-secondary); border-color: var(--color-border-primary); transform: translateX(4px); }
+  .opt-btn.selected { background: #fdf0f5; border-color: #e87ca0; color: #a83060; font-weight: 500; }
+  .opt-btn.wrong { background: #fff0f0; border-color: #f09090; color: #a03030; animation: shake 0.4s; }
+  .opt-btn.correct { background: #f0fff4; border-color: #60c080; color: #1a6035; }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-8px)} 75%{transform:translateX(8px)} }
+  .feedback { font-size: 14px; margin-top: 0.8rem; min-height: 20px; font-weight: 500; }
+  .feedback.ok { color: #1a7a40; }
+  .feedback.no { color: #b03030; }
+  .next-btn {
+    margin-top: 1.4rem; padding: 12px 32px;
+    border-radius: var(--border-radius-lg);
+    border: none; background: #e87ca0; color: #fff;
+    font-size: 15px; font-weight: 500; cursor: pointer; transition: all 0.2s; display: none;
+  }
+  .next-btn:hover { background: #d45a85; transform: scale(1.03); }
+  .next-btn.visible { display: inline-block; }
+  .progress-row { display: flex; gap: 8px; margin-bottom: 1.8rem; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--color-border-secondary); transition: background 0.3s; }
+  .dot.done { background: #e87ca0; }
+  #balloon-canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 10; }
+  #wish-card {
+    background: linear-gradient(145deg, #fff5f9, #ffeaf3);
+    border: 1px solid #f5b8d0; border-radius: 20px;
+    padding: 2.5rem 2rem; max-width: 460px; width: 100%;
+    text-align: center; position: relative; z-index: 20;
+    animation: popIn 0.6s cubic-bezier(.34,1.56,.64,1) both; display: none;
+  }
+  #wish-card.show { display: block; }
+  @keyframes popIn { from{opacity:0;transform:scale(0.6)} to{opacity:1;transform:scale(1)} }
+  .cake { font-size: 52px; margin-bottom: 0.8rem; display: block; animation: bounce 1.2s infinite alternate; }
+  @keyframes bounce { from{transform:translateY(0)} to{transform:translateY(-8px)} }
+  .wish-title { font-size: 26px; font-weight: 500; color: #c0365e; margin-bottom: 0.5rem; }
+  .wish-sub { font-size: 15px; color: #a04060; line-height: 1.7; margin-bottom: 1.2rem; }
+  .wish-body { font-size: 14px; color: #8a3055; line-height: 1.75; margin-bottom: 1.4rem; background: #fff0f5; border-radius: 12px; padding: 1rem; border: 0.5px solid #f0b0c8; }
+  .restart-btn {
+    padding: 10px 24px; border-radius: var(--border-radius-md);
+    border: 0.5px solid #e87ca0; background: transparent;
+    color: #c0365e; font-size: 14px; cursor: pointer; transition: all 0.2s;
+  }
+  .restart-btn:hover { background: #ffeaf3; }
+  .wrong-screen { display:none; flex-direction:column; align-items:center; text-align:center; max-width:420px; }
+  .wrong-screen.active { display:flex; }
+</style>
+
+<div id="app">
+  <canvas id="balloon-canvas"></canvas>
+
+  <!-- INTRO -->
+  <div class="step active" id="step-intro">
+    <div style="font-size:52px;margin-bottom:1rem;">🎂</div>
+    <div class="q-text" style="font-size:22px;color:#c0365e;">Hey Bestie! 💖</div>
+    <div style="font-size:15px;color:var(--color-text-secondary);margin-bottom:1.5rem;line-height:1.65;">
+      Before your birthday wish unlocks, let's see how well you know your special bond! Answer 3 questions correctly to reveal the magic ✨
+    </div>
+    <button class="next-btn visible" onclick="goTo('step-1')">Start the Quiz 🎉</button>
+  </div>
+
+  <!-- Q1 -->
+  <div class="step" id="step-1">
+    <div class="progress-row">
+      <div class="dot" id="dot1a"></div><div class="dot" id="dot1b"></div><div class="dot" id="dot1c"></div>
+    </div>
+    <div class="q-label">Question 1 of 3 💫</div>
+    <div class="q-text">From which date did your special journey together begin? 🗓️</div>
+    <div class="options">
+      <button class="opt-btn" onclick="check(this,1,false)">📅 14/02/2024</button>
+      <button class="opt-btn" onclick="check(this,1,true)">📅 27/11/2024</button>
+      <button class="opt-btn" onclick="check(this,1,false)">📅 10/08/2023</button>
+      <button class="opt-btn" onclick="check(this,1,false)">📅 01/01/2025</button>
+    </div>
+    <div class="feedback" id="fb1"></div>
+    <button class="next-btn" id="next1" onclick="goTo('step-2');markDot(1)">Next →</button>
+  </div>
+
+  <!-- Q2 -->
+  <div class="step" id="step-2">
+    <div class="progress-row">
+      <div class="dot done"></div><div class="dot" id="dot2"></div><div class="dot" id="dot2c"></div>
+    </div>
+    <div class="q-label">Question 2 of 3 💫</div>
+    <div class="q-text">How long have you two been together? ⏳</div>
+    <div class="options">
+      <button class="opt-btn" onclick="check(this,2,false)">🕐 6 months</button>
+      <button class="opt-btn" onclick="check(this,2,false)">🕐 12 months</button>
+      <button class="opt-btn" onclick="check(this,2,true)">🕐 18 months</button>
+      <button class="opt-btn" onclick="check(this,2,false)">🕐 24 months</button>
+    </div>
+    <div class="feedback" id="fb2"></div>
+    <button class="next-btn" id="next2" onclick="goTo('step-3');markDot(2)">Next →</button>
+  </div>
+
+  <!-- Q3 -->
+  <div class="step" id="step-3">
+    <div class="progress-row">
+      <div class="dot done"></div><div class="dot done"></div><div class="dot" id="dot3"></div>
+    </div>
+    <div class="q-label">Question 3 of 3 💫</div>
+    <div class="q-text">What is Sahil's favourite song? 🎵</div>
+    <div class="options">
+      <button class="opt-btn" onclick="check(this,3,false)">🎶 Tere Bina</button>
+      <button class="opt-btn" onclick="check(this,3,false)">🎶 Raataan Lambiyan</button>
+      <button class="opt-btn" onclick="check(this,3,true)">🎶 Tum Tak</button>
+      <button class="opt-btn" onclick="check(this,3,false)">🎶 Kesariya</button>
+    </div>
+    <div class="feedback" id="fb3"></div>
+    <button class="next-btn" id="next3" onclick="showWish()">Reveal Birthday Wish 🎁</button>
+  </div>
+
+  <!-- WISH -->
+  <div id="wish-card">
+    <span class="cake">🎂</span>
+    <div class="wish-title">Happy Birthday, Bestie! 🎉</div>
+    <div class="wish-sub">You answered every question perfectly — just like you know his heart perfectly. 💖</div>
+    <div class="wish-body">
+      Since the day you both started this journey on <strong style="color:#c0365e;">27th November 2024</strong>, life has been a little more magical. ✨<br><br>
+      18 beautiful months of laughter, memories, and every single day has been worth it. 🌸<br><br>
+      Just like <em style="color:#c0365e;">"Tum Tak"</em> echoes in his heart, you echo in every moment of his life. 🎵<br><br>
+      On your special birthday, he wishes you all the happiness this world holds — because you deserve nothing less!
+    </div>
+    <div style="font-size:14px;color:#b04070;margin-bottom:1.5rem;line-height:1.75;">
+      May this year bring you a thousand reasons to smile, adventures that take your breath away, and love that only grows deeper. 💕<br><br>
+      <strong style="color:#c0365e;">Happy Birthday My bestest one !</strong> 🎂🥂🎊
+    </div>
+    <button class="restart-btn" onclick="restart()">🔄 Play Again</button>
+  </div>
+</div>
+
+<script>
+let locked = [false, false, false];
+
+function check(btn, q, correct) {
+  if(locked[q-1]) return;
+  const opts = btn.closest('.options').querySelectorAll('.opt-btn');
+  opts.forEach(b => b.disabled = true);
+  const fb = document.getElementById('fb'+q);
+  const nb = document.getElementById('next'+q);
+  if(correct) {
+    btn.classList.add('correct');
+    fb.textContent = '✅ That\'s right! You know it perfectly!';
+    fb.className = 'feedback ok';
+    locked[q-1] = true;
+    nb.classList.add('visible');
+    if(q===3) nb.textContent = 'Reveal Birthday Wish 🎁';
+  } else {
+    btn.classList.add('wrong');
+    fb.textContent = '❌ Oops! Try again...';
+    fb.className = 'feedback no';
+    setTimeout(() => {
+      btn.classList.remove('wrong');
+      opts.forEach(b => b.disabled = false);
+      fb.textContent = '';
+    }, 900);
+  }
+}
+
+function goTo(id) {
+  document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function markDot(q) {}
+
+function launchBalloons() {
+  const canvas = document.getElementById('balloon-canvas');
+  const ctx = canvas.getContext('2d');
+  canvas.width = canvas.offsetWidth || 500;
+  canvas.height = canvas.offsetHeight || 520;
+  const colors = ['#ff6b9d','#ff9eb5','#ffd166','#a855f7','#60c0ff','#f97316','#06d6a0','#ffb3c6'];
+  const balloons = Array.from({length:26}, () => ({
+    x: Math.random()*canvas.width,
+    y: canvas.height + 50 + Math.random()*120,
+    r: 17 + Math.random()*14,
+    color: colors[Math.floor(Math.random()*colors.length)],
+    vx: (Math.random()-0.5)*1.4,
+    vy: -(2.6+Math.random()*2.2),
+    sway: Math.random()*Math.PI*2,
+    pop: false
+  }));
+  const confetti = [];
+  for(let i=0;i<80;i++) confetti.push({
+    x: Math.random()*canvas.width, y: -10,
+    vx:(Math.random()-0.5)*5, vy:2+Math.random()*4,
+    color:colors[Math.floor(Math.random()*colors.length)],
+    r:4+Math.random()*5, rot:Math.random()*360,
+    vr:(Math.random()-0.5)*9, life:1
+  });
+
+  let frame=0;
+  function draw() {
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    frame++;
+    balloons.forEach(b => {
+      if(b.pop) return;
+      b.sway+=0.03; b.x+=Math.sin(b.sway)*0.7+b.vx; b.y+=b.vy;
+      if(b.y < -70) { b.pop=true; return; }
+      ctx.save(); ctx.globalAlpha=0.92;
+      ctx.beginPath(); ctx.ellipse(b.x,b.y,b.r,b.r*1.22,0,0,Math.PI*2);
+      ctx.fillStyle=b.color; ctx.fill();
+      ctx.strokeStyle='rgba(0,0,0,0.07)'; ctx.lineWidth=0.5; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(b.x,b.y+b.r*1.22);
+      ctx.quadraticCurveTo(b.x+8,b.y+b.r*1.22+22,b.x+3,b.y+b.r*1.22+44);
+      ctx.strokeStyle=b.color; ctx.lineWidth=1; ctx.stroke();
+      ctx.restore();
+    });
+    confetti.forEach(c => {
+      c.x+=c.vx; c.y+=c.vy; c.rot+=c.vr; c.life-=0.007;
+      if(c.life<=0) return;
+      ctx.save(); ctx.globalAlpha=c.life; ctx.translate(c.x,c.y); ctx.rotate(c.rot*Math.PI/180);
+      ctx.fillStyle=c.color; ctx.fillRect(-c.r/2,-c.r/2,c.r,c.r); ctx.restore();
+    });
+    if(frame<220) requestAnimationFrame(draw);
+    else ctx.clearRect(0,0,canvas.width,canvas.height);
+  }
+  draw();
+}
+
+function showWish() {
+  document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+  const card = document.getElementById('wish-card');
+  card.classList.add('show');
+  launchBalloons();
+}
+
+function restart() {
+  locked = [false,false,false];
+  document.getElementById('wish-card').classList.remove('show');
+  document.querySelectorAll('.opt-btn').forEach(b => { b.classList.remove('selected','correct','wrong'); b.disabled=false; });
+  document.querySelectorAll('.next-btn').forEach(b => b.classList.remove('visible'));
+  document.querySelectorAll('.feedback').forEach(f => { f.textContent=''; f.className='feedback'; });
+  goTo('step-intro');
+  document.getElementById('step-intro').classList.add('active');
+}
+</script>
